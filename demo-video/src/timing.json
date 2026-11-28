@@ -1,0 +1,179 @@
+{
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "intro",
+      "durationInFrames": 441,
+      "lines": [
+        {
+          "text": "This is Fergie. Eleven thousand people, one limestone main street, and a whole lot of Facebook groups.",
+          "file": "vo/intro-0.wav",
+          "from": 18,
+          "duration": 242
+        },
+        {
+          "text": "We built Lit Windows: the town's own front door to the internet.",
+          "file": "vo/intro-1.wav",
+          "from": 273,
+          "duration": 139
+        }
+      ]
+    },
+    {
+      "id": "problem",
+      "durationInFrames": 393,
+      "lines": [
+        {
+          "text": "Right now, a small town lives on platforms it doesn't own.",
+          "file": "vo/problem-0.wav",
+          "from": 18,
+          "duration": 135
+        },
+        {
+          "text": "Lost dogs, road closures and local shops all compete with ads, on someone else's feed.",
+          "file": "vo/problem-1.wav",
+          "from": 166,
+          "duration": 198
+        }
+      ]
+    },
+    {
+      "id": "street",
+      "durationInFrames": 698,
+      "lines": [
+        {
+          "text": "So our home page is the town itself. Every downtown business is a hand-drawn storefront.",
+          "file": "vo/street-0.wav",
+          "from": 18,
+          "duration": 198
+        },
+        {
+          "text": "Its window glows when the shop is open right now, worked out from real hours, in Fergie's own time zone.",
+          "file": "vo/street-1.wav",
+          "from": 229,
+          "duration": 212
+        },
+        {
+          "text": "At night the street goes dark. In winter, it snows. And none of it needs an account.",
+          "file": "vo/street-2.wav",
+          "from": 454,
+          "duration": 215
+        }
+      ]
+    },
+    {
+      "id": "needs",
+      "durationInFrames": 530,
+      "lines": [
+        {
+          "text": "Some storefronts are boarded up on purpose. Each one is something people searched for and couldn't find.",
+          "file": "vo/needs-0.wav",
+          "from": 18,
+          "duration": 209
+        },
+        {
+          "text": "Bike repair: sixty three searches, zero listings. If you're thinking of opening a business, that's your sign.",
+          "file": "vo/needs-1.wav",
+          "from": 240,
+          "duration": 261
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "durationInFrames": 727,
+      "lines": [
+        {
+          "text": "Every business page shows hours, accessibility and deals, and every fact shows where it came from, and when.",
+          "file": "vo/business-0.wav",
+          "from": 18,
+          "duration": 231
+        },
+        {
+          "text": "Call, website and booking buttons go straight to the business. We never stand in the middle.",
+          "file": "vo/business-1.wav",
+          "from": 262,
+          "duration": 197
+        },
+        {
+          "text": "Each page also carries schema dot org data, so search engines and AI assistants can answer: is it open?",
+          "file": "vo/business-2.wav",
+          "from": 472,
+          "duration": 227
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "durationInFrames": 518,
+      "lines": [
+        {
+          "text": "The community board is a real corkboard. A person reviews every post before it goes up.",
+          "file": "vo/board-0.wav",
+          "from": 18,
+          "duration": 194
+        },
+        {
+          "text": "Every post shares with a pinned-note preview, and prints as a tear-off flyer with a QR code, because not everyone in town is online.",
+          "file": "vo/board-1.wav",
+          "from": 225,
+          "duration": 265
+        }
+      ]
+    },
+    {
+      "id": "roles",
+      "durationInFrames": 748,
+      "lines": [
+        {
+          "text": "Owners claim their business for free. Once an admin verifies it, their edits go live instantly, stamped verified owner, with today's date.",
+          "file": "vo/roles-0.wav",
+          "from": 18,
+          "duration": 302
+        },
+        {
+          "text": "Posts, claims, suggested edits and reports wait in the admin review queue, and every permission is checked on the server.",
+          "file": "vo/roles-1.wav",
+          "from": 333,
+          "duration": 252
+        },
+        {
+          "text": "Anyone can try all three roles with one-click demo logins.",
+          "file": "vo/roles-2.wav",
+          "from": 597,
+          "duration": 122
+        }
+      ]
+    },
+    {
+      "id": "privacy",
+      "durationInFrames": 631,
+      "lines": [
+        {
+          "text": "And here's our biggest call. We turned tracking off. No tracking cookies. No visitor IDs. Just daily counts.",
+          "file": "vo/privacy-0.wav",
+          "from": 18,
+          "duration": 319
+        },
+        {
+          "text": "Owners still see their views, calls and QR scans. The town learns what it needs, without learning who you are.",
+          "file": "vo/privacy-1.wav",
+          "from": 350,
+          "duration": 253
+        }
+      ]
+    },
+    {
+      "id": "outro",
+      "durationInFrames": 240,
+      "lines": [
+        {
+          "text": "Lit Windows. Built for Fergie, and for any small town that wants its own front door.",
+          "file": "vo/outro-0.wav",
+          "from": 18,
+          "duration": 194
+        }
+      ]
+    }
+  ]
+}

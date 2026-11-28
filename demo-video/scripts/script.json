@@ -1,0 +1,44 @@
+{
+  "voice": "Microsoft Zira Desktop",
+  "rate": 0,
+  "scenes": [
+    { "id": "intro", "lines": [
+      "This is Fergie. Eleven thousand people, one limestone main street, and a whole lot of Facebook groups.",
+      "We built Lit Windows: the town's own front door to the internet."
+    ]},
+    { "id": "problem", "lines": [
+      "Right now, a small town lives on platforms it doesn't own.",
+      "Lost dogs, road closures and local shops all compete with ads, on someone else's feed."
+    ]},
+    { "id": "street", "lines": [
+      "So our home page is the town itself. Every downtown business is a hand-drawn storefront.",
+      "Its window glows when the shop is open right now, worked out from real hours, in Fergie's own time zone.",
+      "At night the street goes dark. In winter, it snows. And none of it needs an account."
+    ]},
+    { "id": "needs", "lines": [
+      "Some storefronts are boarded up on purpose. Each one is something people searched for and couldn't find.",
+      "Bike repair: sixty three searches, zero listings. If you're thinking of opening a business, that's your sign."
+    ]},
+    { "id": "business", "lines": [
+      "Every business page shows hours, accessibility and deals, and every fact shows where it came from, and when.",
+      "Call, website and booking buttons go straight to the business. We never stand in the middle.",
+      "Each page also carries schema dot org data, so search engines and AI assistants can answer: is it open?"
+    ]},
+    { "id": "board", "lines": [
+      "The community board is a real corkboard. A person reviews every post before it goes up.",
+      "Every post shares with a pinned-note preview, and prints as a tear-off flyer with a QR code, because not everyone in town is online."
+    ]},
+    { "id": "roles", "lines": [
+      "Owners claim their business for free. Once an admin verifies it, their edits go live instantly, stamped verified owner, with today's date.",
+      "Posts, claims, suggested edits and reports wait in the admin review queue, and every permission is checked on the server.",
+      "Anyone can try all three roles with one-click demo logins."
+    ]},
+    { "id": "privacy", "lines": [
+      "And here's our biggest call. We turned tracking off. No tracking cookies. No visitor IDs. Just daily counts.",
+      "Owners still see their views, calls and QR scans. The town learns what it needs, without learning who you are."
+    ]},
+    { "id": "outro", "lines": [
+      "Lit Windows. Built for Fergie, and for any small town that wants its own front door."
+    ]}
+  ]
+}
