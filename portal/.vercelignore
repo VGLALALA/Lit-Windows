@@ -1,0 +1,5 @@
+.env*
+.pglite/
+.next/
+node_modules/
+*.tsbuildinfo
