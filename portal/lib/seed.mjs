@@ -208,6 +208,6 @@ export async function ensureSeeded(db, seedDir = findSeedDir()) {
   if (done.length) return false;
   if (!seedDir) throw new Error("Fergie seed data not found. Set SEED_DIR or run from the repo's portal/ folder.");
   await importSeed(db, seedDir);
-  await db.query(`insert into meta values ('seeded', $1)`, [new Date().toISOString()]);
+  await db.query(`insert into meta values ('seeded', $1) on conflict (key) do nothing`, [new Date().toISOString()]);
   return true;
 }

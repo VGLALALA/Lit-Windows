@@ -18,17 +18,18 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   if (sp.cat && cats[sp.cat]) { params.push(sp.cat); where.push(`category = $${params.length}`); }
   if (sp.hood) { params.push(sp.hood); where.push(`neighbourhood = $${params.length}`); }
   if (query) {
-    params.push(`%${query.replace(/[%_]/g, "")}%`);
+    const escaped = query.replace(/[\\%_]/g, "\\$&");
+    params.push(`%${escaped}%`);
     const p = `$${params.length}`;
-    where.push(`(name ilike ${p} or data->>'description' ilike ${p} or data->>'subcategory' ilike ${p}
-      or data->>'tags' ilike ${p} or data->'owner_content'->>'text' ilike ${p} or data->>'cuisine' ilike ${p})`);
+    where.push(`(name ilike ${p} escape '\\' or data->>'description' ilike ${p} escape '\\' or data->>'subcategory' ilike ${p} escape '\\'
+      or data->>'tags' ilike ${p} escape '\\' or data->'owner_content'->>'text' ilike ${p} escape '\\' or data->>'cuisine' ilike ${p} escape '\\')`);
   }
-  let rows = await q(`select id, name, category, neighbourhood, claim_status, data from businesses where ${where.join(" and ")} order by status, name`, params);
+  const rows = await q(`select id, name, category, neighbourhood, claim_status, data from businesses where ${where.join(" and ")} order by status, name`, params);
 
   const now = townNow();
   const withState = rows.map((b: any) => ({ ...b, st: openState(b.data, now) }));
   const shown = sp.open ? withState.filter((b) => b.st.state === "open") : withState;
-  if (query) await countSearch(query, rows.length);
+  if (query && !sp.cat && !sp.hood) await countSearch(query, rows.length);
 
   const qs = (extra: Record<string, string | undefined>) => {
     const u = new URLSearchParams();
@@ -45,6 +46,8 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         <label htmlFor="dq" className="skip">Search businesses</label>
         <input id="dq" name="q" defaultValue={query} placeholder="Search by name or what they do" />
         {sp.cat && <input type="hidden" name="cat" value={sp.cat} />}
+        {sp.open && <input type="hidden" name="open" value={sp.open} />}
+        {sp.hood && <input type="hidden" name="hood" value={sp.hood} />}
         <button className="btn">Search</button>
       </form>
       <nav className="chips" aria-label="Categories">

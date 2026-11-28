@@ -98,6 +98,10 @@ const EDITABLE = ["description", "phone", "website", "booking_url", "hours_note"
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 /** Parse "7:00-17:00, 19:00-22:00" / "closed" / "" (unknown) into the seed's hours format. */
+function isValidClock(h: number, m: number) {
+  return m >= 0 && m <= 59 && ((h >= 0 && h <= 23) || (h === 24 && m === 0));
+}
+
 function parseDay(s: string): string[][] | null | "invalid" {
   const t = s.trim().toLowerCase();
   if (!t) return null;
@@ -106,6 +110,9 @@ function parseDay(s: string): string[][] | null | "invalid" {
   for (const part of t.split(",")) {
     const m = part.trim().match(/^(\d{1,2}):?(\d{2})?\s*[-–]\s*(\d{1,2}):?(\d{2})?$/);
     if (!m) return "invalid";
+    const h1 = Number(m[1]), m1 = Number(m[2] || "0");
+    const h2 = Number(m[3]), m2 = Number(m[4] || "0");
+    if (!isValidClock(h1, m1) || !isValidClock(h2, m2)) return "invalid";
     const a = `${m[1].padStart(2, "0")}:${m[2] || "00"}`, b = `${m[3].padStart(2, "0")}:${m[4] || "00"}`;
     out.push([a, b]);
   }
@@ -114,13 +121,15 @@ function parseDay(s: string): string[][] | null | "invalid" {
 
 export async function saveBusiness(businessId: string, _: unknown, f: FormData) {
   const u = await requireUser(`/b/${businessId}/edit`);
-  const row = await one(`select data from businesses where id = $1`, [businessId]);
+  const row = await one(`select data from businesses where id = $1 and not hidden`, [businessId]);
   if (!row) throw new Error("No such business");
   const b = row.data;
+  const owner = await isVerifiedOwner(u, businessId);
 
   const proposed: Record<string, unknown> = {};
   for (const k of EDITABLE) {
     if (k === "deal") continue;
+    if (k === "owner_content.text" && !owner) continue;
     if (!f.has(k)) continue;
     const v = str(f, k, k === "owner_content.text" ? 1500 : 400) || null;
     const cur = k === "owner_content.text" ? b.owner_content?.text ?? null : b[k] ?? null;
@@ -139,10 +148,10 @@ export async function saveBusiness(businessId: string, _: unknown, f: FormData) 
   if (!Object.keys(proposed).length) return { error: "Nothing changed." };
 
   if (await canEditDirectly(u, businessId)) {
-    const source = (await isVerifiedOwner(u, businessId)) ? "verified owner" : "admin";
+    const source = owner ? "verified owner" : "admin";
     await applyEdit(businessId, proposed, source, u.id);
     revalidatePath(`/b/${businessId}`);
-    redirect(`/b/${businessId}?saved=live`);
+    redirect(`/b/${businessId}?saved=${owner ? "live" : "admin"}`);
   }
   // Everyone else: suggestion goes to the review queue.
   await q(
@@ -154,6 +163,7 @@ export async function saveBusiness(businessId: string, _: unknown, f: FormData) 
 
 async function applyEdit(businessId: string, proposed: Record<string, unknown>, source: string, editorId: string) {
   const row = await one(`select data from businesses where id = $1`, [businessId]);
+  if (!row) return;
   const b = row.data;
   const fields = new Set<string>();
   for (const [k, v] of Object.entries(proposed)) {
@@ -173,6 +183,9 @@ async function applyEdit(businessId: string, proposed: Record<string, unknown>, 
 
 export async function requestRemoval(businessId: string, f: FormData) {
   const u = await requireUser(`/b/${businessId}`);
+  const b = await one(`select 1 from businesses where id = $1 and not hidden`, [businessId]);
+  if (!b) throw new Error("No such business");
+  if (!(await canEditDirectly(u, businessId))) throw new Error("Only the verified owner or an admin can request removal.");
   await q(
     `insert into review_queue (id, kind, business_id, submitted_by, submitted, status, details) values ($1, 'removal_request', $2, $3, $4, 'pending', $5)`,
     [id("rq"), businessId, u.id, nowLocal(), str(f, "details", 600) || "Please remove this listing."]
@@ -190,6 +203,7 @@ export async function setDecor(businessId: string, f: FormData) {
   const choice = str(f, "decor", 20);
   if (!DECOR[choice]) throw new Error("Unknown decoration");
   const row = await one(`select data from businesses where id = $1`, [businessId]);
+  if (!row) throw new Error("No such business");
   if ((row.data.decor || "none") === choice) redirect("/me");
   row.data.decor = choice;
   await q(`update businesses set data = $2 where id = $1`, [businessId, JSON.stringify(row.data)]);
@@ -209,7 +223,8 @@ export async function createPost(_: unknown, f: FormData) {
   if (title.length < 4) return { error: "Give your post a short title." };
   if (body.length < 10) return { error: "Add a few more words so neighbours know what's going on." };
   // Principle 4: no phone numbers or emails in public posts. Contact happens through replies.
-  if (/\b\d{3}[-.\s]?\d{4}\b/.test(body + title) || /@\w+\./.test(body + title)) {
+  const combined = `${title}\n${body}`;
+  if (/\b\d{3}[-.\s]?\d{4}\b/.test(combined) || /@\w+\./.test(combined)) {
     return { error: "Please leave out phone numbers and emails. Neighbours can reply to your post instead." };
   }
   const pid = id("post");
@@ -232,7 +247,8 @@ export async function createReply(postId: string, f: FormData) {
   if (parent) {
     const p = await one(`select depth from replies where id = $1 and post_id = $2`, [parent, postId]);
     if (!p) throw new Error("No such reply");
-    depth = Math.min(2, p.depth + 1);
+    if (p.depth >= 2) throw new Error("Replies can only be nested two levels deep.");
+    depth = p.depth + 1;
   }
   await q(
     `insert into replies (id, post_id, parent_reply_id, depth, author_user_id, created, text, status) values ($1, $2, $3, $4, $5, $6, $7, 'visible')`,
@@ -248,9 +264,11 @@ export async function reportReply(postId: string, replyId: string, f: FormData) 
   const r = await one(`select text from replies where id = $1 and post_id = $2`, [replyId, postId]);
   if (!r) throw new Error("No such reply");
   const existing = await one(`select id, data from review_queue where kind = 'reported_reply' and reply_id = $1 and status = 'pending'`, [replyId]);
+  let reportCount = 1;
   if (existing) {
     const d = existing.data || {};
-    d.report_count = (d.report_count || 1) + 1;
+    reportCount = (d.report_count || 1) + 1;
+    d.report_count = reportCount;
     d.reasons = { ...(d.reasons || {}), [reason]: ((d.reasons || {})[reason] || 0) + 1 };
     await q(`update review_queue set data = $2 where id = $1`, [existing.id, JSON.stringify(d)]);
   } else {
@@ -259,8 +277,10 @@ export async function reportReply(postId: string, replyId: string, f: FormData) 
       [id("rq"), postId, replyId, u.id, nowLocal(), JSON.stringify({ report_count: 1, reasons: { [reason]: 1 }, snapshot: r.text })]
     );
   }
-  // Personal info is hidden right away while it waits for review; other reasons stay visible.
-  if (reason === "personal_info") await q(`update replies set status = 'hidden_pending_review' where id = $1`, [replyId]);
+  // Personal info is hidden right away, as are replies with 3+ reports while they wait for review.
+  if (reason === "personal_info" || reportCount >= 3) {
+    await q(`update replies set status = 'hidden_pending_review' where id = $1`, [replyId]);
+  }
   redirect(`/board/${postId}?reported=1#replies`);
 }
 
@@ -288,8 +308,10 @@ export async function decideQueue(queueId: string, decision: "approve" | "reject
     if (decision === "approve") {
       await q(`update businesses set claim_status = 'verified', owner_user_id = $2 where id = $1`, [item.business_id, item.submitted_by]);
       const row = await one(`select data from businesses where id = $1`, [item.business_id]);
-      row.data.claim = { status: "verified", owner_user_id: item.submitted_by };
-      await q(`update businesses set data = $2 where id = $1`, [item.business_id, JSON.stringify(row.data)]);
+      if (row) {
+        row.data.claim = { status: "verified", owner_user_id: item.submitted_by };
+        await q(`update businesses set data = $2 where id = $1`, [item.business_id, JSON.stringify(row.data)]);
+      }
       await q(`update users set roles = array_append(roles, 'business_owner') where id = $1 and not ('business_owner' = any(roles))`, [item.submitted_by]);
       // Other pending claims on the same business can't also win.
       await q(`update review_queue set status = 'rejected', reviewed_by = $2, reviewed_at = $3, decision_note = 'Another claim was verified' where kind = 'claim' and business_id = $1 and status = 'pending' and id <> $4`,

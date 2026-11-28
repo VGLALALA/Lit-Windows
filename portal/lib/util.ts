@@ -31,7 +31,10 @@ export function timeAgo(d: string | Date) {
   const s = Math.max(0, (now.getTime() - then.getTime()) / 1000);
   if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  if (s < 86400 * 14) return `${Math.round(s / 86400)} days ago`;
+  if (s < 86400 * 14) {
+    const days = Math.round(s / 86400);
+    return `${days} ${days === 1 ? "day" : "days"} ago`;
+  }
   return fmtDate(then);
 }
 
@@ -53,8 +56,11 @@ export const POST_KINDS: Record<string, string> = {
   help_offered: "Help offered", event: "Event", general: "General",
 };
 
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 export function setPath(obj: any, dotted: string, value: unknown) {
   const keys = dotted.split(".");
+  if (keys.some((k) => UNSAFE_KEYS.has(k))) return;
   let cur = obj;
   for (const k of keys.slice(0, -1)) { cur[k] ??= {}; cur = cur[k]; }
   cur[keys[keys.length - 1]] = value;

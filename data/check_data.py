@@ -40,8 +40,17 @@ MANIFEST = DATA / "manifest.json"
 
 KINDS = {"fetched", "synthetic", "hand_entered"}
 REQUIRED = {
-    "fetched": ["id", "kind", "description", "files", "script", "source_name", "source_url",
-                "license", "retrieved"],
+    "fetched": [
+        "id",
+        "kind",
+        "description",
+        "files",
+        "script",
+        "source_name",
+        "source_url",
+        "license",
+        "retrieved",
+    ],
     "synthetic": ["id", "kind", "description", "files", "script", "license", "fictional"],
     "hand_entered": ["id", "kind", "description", "files", "license", "record_source_field"],
 }
@@ -50,16 +59,53 @@ REQUIRED = {
 TRACK_PROVIDED = {"fergie-seed"}
 # Files under data/ that are code or docs, not data.
 NOT_DATA_SUFFIXES = {".md", ".py", ".js", ".mjs", ".cjs", ".ts", ".sh", ".ps1"}
-NOT_DATA_NAMES = {"manifest.json", ".gitignore", ".gitkeep", ".gitattributes", "LICENSE",
-                  ".DS_Store", "Thumbs.db", "desktop.ini"}
-SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next",
-             ".nuxt", ".svelte-kit", "coverage", "target", "vendor"}
+NOT_DATA_NAMES = {
+    "manifest.json",
+    ".gitignore",
+    ".gitkeep",
+    ".gitattributes",
+    "LICENSE",
+    ".DS_Store",
+    "Thumbs.db",
+    "desktop.ini",
+}
+SKIP_DIRS = {
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    "dist",
+    "build",
+    ".next",
+    ".nuxt",
+    ".svelte-kit",
+    "coverage",
+    "target",
+    "vendor",
+}
 # Outside data/, these look like datasets and get a warning.
-DATA_LIKE_SUFFIXES = {".csv", ".tsv", ".geojson", ".jsonl", ".ndjson", ".sqlite", ".sqlite3",
-                      ".db", ".parquet", ".xlsx"}
+DATA_LIKE_SUFFIXES = {
+    ".csv",
+    ".tsv",
+    ".geojson",
+    ".jsonl",
+    ".ndjson",
+    ".sqlite",
+    ".sqlite3",
+    ".db",
+    ".parquet",
+    ".xlsx",
+}
 BIG_JSON_BYTES = 100_000
-NOT_DATA_JSON = {"package.json", "package-lock.json", "tsconfig.json", "composer.json",
-                 "composer.lock", "manifest.json"}
+NOT_DATA_JSON = {
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+    "composer.json",
+    "composer.lock",
+    "manifest.json",
+}
 
 
 class Report:
@@ -112,7 +158,9 @@ def load_records(path, records_key=None):
 
 def check_manifest(report):
     if not MANIFEST.exists():
-        report.add("FLAG", "-", "data/manifest.json is missing. No data in this repo can be traced.")
+        report.add(
+            "FLAG", "-", "data/manifest.json is missing. No data in this repo can be traced."
+        )
         return None
     try:
         with open(MANIFEST, encoding="utf-8") as f:
@@ -154,8 +202,12 @@ def check_dataset(report, ds, sample):
         if not expected:
             report.add("WARN", name, f"no checksum recorded for {f}")
         elif expected != sha256(path):
-            report.add("FLAG", name, f"{f} has changed since its checksum was recorded "
-                                     "(edited by hand, or not regenerated with its script)")
+            report.add(
+                "FLAG",
+                name,
+                f"{f} has changed since its checksum was recorded "
+                "(edited by hand, or not regenerated with its script)",
+            )
 
         field = ds.get("record_source_field")
         if field or sample:
@@ -166,15 +218,26 @@ def check_dataset(report, ds, sample):
                 continue
             if records is None:
                 if field:
-                    report.add("WARN", name, f"{f}: couldn't find a list of records to check "
-                                             "(set records_key in the manifest)")
+                    report.add(
+                        "WARN",
+                        name,
+                        f"{f}: couldn't find a list of records to check "
+                        "(set records_key in the manifest)",
+                    )
                 continue
             if field:
-                bad = [i for i, r in enumerate(records)
-                       if not isinstance(r, dict) or r.get(field) in (None, "", [], {})]
+                bad = [
+                    i
+                    for i, r in enumerate(records)
+                    if not isinstance(r, dict) or r.get(field) in (None, "", [], {})
+                ]
                 if bad:
-                    report.add("FLAG", name, f"{f}: {len(bad)} of {len(records)} records have no "
-                                             f"{field!r} (first at index {bad[0]})")
+                    report.add(
+                        "FLAG",
+                        name,
+                        f"{f}: {len(bad)} of {len(records)} records have no "
+                        f"{field!r} (first at index {bad[0]})",
+                    )
                 else:
                     report.add("OK", name, f"{f}: all {len(records)} records have {field!r}")
             if sample and kind in {"fetched", "hand_entered"} and records:
@@ -193,11 +256,18 @@ def check_unlisted(report, manifest):
     for path in walk(ROOT):
         if path.is_relative_to(DATA):
             continue
-        big_json = (path.suffix == ".json" and path.name not in NOT_DATA_JSON
-                    and path.stat().st_size > BIG_JSON_BYTES)
+        big_json = (
+            path.suffix == ".json"
+            and path.name not in NOT_DATA_JSON
+            and path.stat().st_size > BIG_JSON_BYTES
+        )
         if path.suffix in DATA_LIKE_SUFFIXES or big_json:
-            report.add("WARN", "-", f"{rel(path)} looks like data but lives outside data/. "
-                                    "If it is data, move it to data/ and list it.")
+            report.add(
+                "WARN",
+                "-",
+                f"{rel(path)} looks like data but lives outside data/. "
+                "If it is data, move it to data/ and list it.",
+            )
 
 
 def rerun(report, manifest, kinds):
@@ -216,8 +286,13 @@ def rerun(report, manifest, kinds):
             # Remove the dataset's own files from the copy, so a script that writes nothing can't pass.
             for f in ds.get("files") or []:
                 (tmp_root / f).unlink(missing_ok=True)
-            result = subprocess.run([sys.executable, ds["script"]], cwd=tmp_root,
-                                    capture_output=True, text=True, timeout=600)
+            result = subprocess.run(
+                [sys.executable, ds["script"]],
+                cwd=tmp_root,
+                capture_output=True,
+                text=True,
+                timeout=600,
+            )
             if result.returncode != 0:
                 report.add("FLAG", name, f"script failed: {result.stderr.strip()[-400:]}")
                 continue
@@ -230,16 +305,26 @@ def rerun(report, manifest, kinds):
                 elif sha256(new) == sha256(ROOT / f):
                     report.add("OK", name, f"re-running the script reproduces {f} exactly")
                 elif ds["kind"] == "synthetic":
-                    report.add("FLAG", name, f"re-running the script gives a different {f}. "
-                                             "The committed file wasn't made by this script as-is.")
+                    report.add(
+                        "FLAG",
+                        name,
+                        f"re-running the script gives a different {f}. "
+                        "The committed file wasn't made by this script as-is.",
+                    )
                 else:
-                    report.add("WARN", name, f"re-fetching gives a different {f}. The source may "
-                                             "have changed since it was retrieved, so compare them.")
+                    report.add(
+                        "WARN",
+                        name,
+                        f"re-fetching gives a different {f}. The source may "
+                        "have changed since it was retrieved, so compare them.",
+                    )
 
 
 def write_checksums(manifest):
     for ds in manifest.get("datasets", []):
-        ds["checksums"] = {f: sha256(ROOT / f) for f in ds.get("files") or [] if (ROOT / f).is_file()}
+        ds["checksums"] = {
+            f: sha256(ROOT / f) for f in ds.get("files") or [] if (ROOT / f).is_file()
+        }
     with open(MANIFEST, "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
         f.write("\n")
@@ -248,7 +333,9 @@ def write_checksums(manifest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--sample", type=int, default=0, help="print N random records per traceable dataset")
+    parser.add_argument(
+        "--sample", type=int, default=0, help="print N random records per traceable dataset"
+    )
     parser.add_argument("--rerun", action="store_true", help="re-run synthetic scripts and compare")
     parser.add_argument("--refetch", action="store_true", help="re-run fetched scripts and compare")
     parser.add_argument("--write-checksums", action="store_true", help="record current checksums")
@@ -269,8 +356,17 @@ def main():
     check_unlisted(report, manifest)
 
     if args.json:
-        print(json.dumps({"flags": report.count("FLAG"), "warnings": report.count("WARN"),
-                          "items": report.items}, ensure_ascii=False, indent=2))
+        print(
+            json.dumps(
+                {
+                    "flags": report.count("FLAG"),
+                    "warnings": report.count("WARN"),
+                    "items": report.items,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
     else:
         for i in report.items:
             print(f"{i['level']:<7} {i['dataset']:<24} {i['message']}")

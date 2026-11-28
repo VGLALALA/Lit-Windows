@@ -70,7 +70,13 @@ export function hashPassword(pw: string) {
 
 export function verifyPassword(pw: string, stored: string | null) {
   if (!stored?.startsWith("scrypt$")) return false;
-  const [, s, h] = stored.split("$");
-  const hash = crypto.scryptSync(pw, Buffer.from(s, "hex"), 64);
-  return crypto.timingSafeEqual(hash, Buffer.from(h, "hex"));
+  const parts = stored.split("$");
+  if (parts.length !== 3) return false;
+  const [, s, h] = parts;
+  if (!s || !h) return false;
+  const expected = Buffer.from(h, "hex");
+  const salt = Buffer.from(s, "hex");
+  if (!salt.length || expected.length !== 64) return false;
+  const hash = crypto.scryptSync(pw, salt, 64);
+  return crypto.timingSafeEqual(hash, expected);
 }

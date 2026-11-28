@@ -39,7 +39,7 @@ OBJECT_IDS = [
     857566,  # The Cuillin Hills, Isle of Skye (Paul Jacob Naftel)
     382933,  # Near Blair Athol, Scotland (J. M. W. Turner)
     415909,  # Mill River Scenery (Frances Flora Bond Palmer)
-    11123,   # Harvest Scene (Winslow Homer)
+    11123,  # Harvest Scene (Winslow Homer)
     205100,  # Harvest jug (Robert Burnal of Cutcombe)
     739712,  # Salanio, Salerio and Shylock (John Massey Wright)
     427722,  # The Horseman on the Stone Bridge (Allart van Everdingen)

@@ -77,7 +77,7 @@ export function openState(b: any, now: TownNow = townNow()): OpenState {
   if (today.iv == null) return { state: "unknown", label: b.hours_note || "Hours not listed" };
   for (const [o, c] of today.iv) {
     const om = toMin(o), cm = toMin(c);
-    const open = cm > om ? now.minutes >= om && now.minutes < cm : now.minutes >= om;
+    const open = cm > om ? now.minutes >= om && now.minutes < cm : cm < om ? now.minutes >= om : false;
     if (open) return { state: "open", label: `Open until ${fmtTime(c)}` };
   }
   // Find next opening within a week.

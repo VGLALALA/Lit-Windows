@@ -59,17 +59,18 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ dec
 }
 
 async function OwnerPanel({ b }: { b: any }) {
-  const [totals, actions, refs, weekly, ledger] = await Promise.all([
+  const [totals, actions, refs, weekly, ledger, owedRows] = await Promise.all([
     q(`select event, sum(n)::int n from biz_stats where business_id = $1 and day >= current_date - 30 group by event`, [b.id]),
     q(`select action, sum(n)::int n from biz_stats where business_id = $1 and event = 'contact_click' and day >= current_date - 30 group by action order by n desc`, [b.id]),
     q(`select coalesce(nullif(referrer, ''), 'direct') referrer, sum(n)::int n from biz_stats where business_id = $1 and event = 'page_view' and day >= current_date - 90 group by 1 order by n desc`, [b.id]),
     q(`select date_trunc('week', day)::date wk, sum(n)::int n from biz_stats where business_id = $1 and event = 'page_view' and day >= current_date - 91 group by 1 order by 1`, [b.id]),
     q(`select item, amount_cents, status, created from ledger where business_id = $1 order by created desc limit 5`, [b.id]),
+    q<{ total: number }>(`select coalesce(sum(amount_cents), 0)::int total from ledger where business_id = $1 and status = 'owed'`, [b.id]),
   ]);
   const t = Object.fromEntries(totals.map((r: any) => [r.event, r.n]));
   const maxRef = Math.max(1, ...refs.map((r: any) => r.n));
   const maxWk = Math.max(1, ...weekly.map((w: any) => w.n));
-  const owed = ledger.filter((l: any) => l.status === "owed").reduce((s: number, l: any) => s + l.amount_cents, 0);
+  const owed = owedRows[0]?.total ?? 0;
   const st = openState(b.data);
 
   return (
@@ -98,7 +99,7 @@ async function OwnerPanel({ b }: { b: any }) {
       <div className="split" style={{ marginTop: ".8rem" }}>
         <div>
           <h3>Weekly page views (13 weeks)</h3>
-          <svg viewBox={`0 0 ${weekly.length * 22} 80`} style={{ width: "100%", height: 90 }} role="img" aria-label="Weekly page views bar chart">
+          <svg viewBox={`0 0 ${Math.max(1, weekly.length) * 22} 80`} style={{ width: "100%", height: 90 }} role="img" aria-label="Weekly page views bar chart">
             {weekly.map((w: any, i: number) => {
               const h = (w.n / maxWk) * 70;
               return <g key={i}><rect x={i * 22 + 3} y={76 - h} width="16" height={h} rx="2" fill="var(--accent)"><title>{`Week of ${w.wk}: ${w.n}`}</title></rect></g>;

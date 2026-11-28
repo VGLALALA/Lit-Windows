@@ -66,6 +66,7 @@ export default async function BusinessPage({ params, searchParams }: P) {
   const deals = (b.deals || []).filter((d: any) => !d.ends || d.ends >= now.date);
   const attrs = Object.entries(b.attributes || {}).filter(([k]) => ATTR_LABELS[k]);
 
+  const sameAs = [b.website, ...Object.values(b.social || {})].filter(Boolean);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": b.schema_type || "LocalBusiness",
@@ -73,7 +74,7 @@ export default async function BusinessPage({ params, searchParams }: P) {
     name: b.name,
     description: b.description,
     url,
-    ...(b.website && { sameAs: [b.website, ...Object.values(b.social || {})] }),
+    ...(sameAs.length > 0 && { sameAs }),
     ...(b.phone && { telephone: b.phone }),
     address: { "@type": "PostalAddress", streetAddress: b.address.street, addressLocality: b.address.town, addressRegion: b.address.province, addressCountry: "CA" },
     ...(b.geo && { geo: { "@type": "GeoCoordinates", latitude: b.geo.lat, longitude: b.geo.lon } }),
@@ -98,6 +99,7 @@ export default async function BusinessPage({ params, searchParams }: P) {
       <p className="small"><Link href="/directory">← Directory</Link> · <Link href={`/directory?cat=${row.category}`}>{cats[row.category]}</Link></p>
 
       {sp.saved === "live" && <p className="notice-ok">Saved. Your changes are live now, marked as from the verified owner.</p>}
+      {sp.saved === "admin" && <p className="notice-ok">Saved. Your changes are live now, marked as from an admin.</p>}
       {sp.saved === "review" && <p className="notice-ok">Thanks! Your suggestion is waiting for an admin to review.</p>}
       {sp.claimed && <p className="notice-ok">Claim sent. An admin will verify it, usually by calling the number on the listing.</p>}
       {sp.flagged && <p className="notice-ok">Thanks for flagging that. An admin will check it.</p>}
