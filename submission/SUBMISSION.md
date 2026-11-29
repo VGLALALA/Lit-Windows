@@ -148,7 +148,7 @@ We added no new datasets. `activity.csv` is read at import and reduced to daily 
 ## How we used AI
 
 <!-- Team: describe in your own words. Starting point: -->
-Built with Claude Code (Claude). The team chose the concept ("Main Street" plus the bounty set), the stack and the plan. Claude wrote most of the code, checked the seed data's shape and tested every role's flow in a browser.
+Built with Claude Code, Gemini, Codex . The team chose the concept ("Main Street" plus the bounty set), the stack and the plan. Claude wrote most of the code, checked the seed data's shape and tested every role's flow in a browser.
 <!-- Team: add where you overruled it. -->
 
 ---
